@@ -1,0 +1,16 @@
+# Models are GBs — never commit
+models/
+*.gguf
+*.safetensors
+
+# Generated / local
+kind/*.generated.yaml
+.env
+.DS_Store
+__pycache__/
+.venv/
+
+# Terraform (Phase 5)
+.terraform/
+*.tfstate*
+*.tfvars
