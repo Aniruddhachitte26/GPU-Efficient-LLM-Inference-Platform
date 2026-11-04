@@ -1,0 +1,12 @@
+# kind cluster config (template).
+# __MODELS_DIR__ is replaced with the absolute path of <repo>/models by scripts/create-cluster.sh,
+# so this file works on any machine without hardcoding a path.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+- role: control-plane
+  extraMounts:
+  # Mac folder -> kind node container. Pods then mount /models via hostPath.
+  - hostPath: "__MODELS_DIR__"
+    containerPath: /models
+    readOnly: true
