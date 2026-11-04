@@ -1,0 +1,5 @@
+# Namespace: groups everything for this project so it can be inspected or deleted as one unit.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: llm

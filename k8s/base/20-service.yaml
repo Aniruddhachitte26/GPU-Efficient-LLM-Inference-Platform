@@ -1,0 +1,15 @@
+# Service: one stable name/IP in front of all READY llama-server pods, load-balanced.
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-server
+  namespace: llm
+  labels:
+    app: llama-server
+spec:
+  selector:
+    app: llama-server
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
