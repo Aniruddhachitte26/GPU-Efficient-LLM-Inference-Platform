@@ -1,0 +1,70 @@
+# Helm values for kube-prometheus-stack — trimmed for a laptop kind cluster.
+# Goal: Prometheus + Grafana + kube-state-metrics, small footprint, room left for 3 model replicas.
+
+# Predictable resource names: kps-prometheus, kps-grafana, ...
+fullnameOverride: kps
+
+# No alerting in this project.
+alertmanager:
+  enabled: false
+defaultRules:
+  create: false
+
+# kind runs these control-plane components in ways Prometheus can't scrape by default.
+# Disabling avoids permanently "DOWN" targets that only add confusion.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 10s          # default is 30s; finer resolution to see short spikes
+    evaluationInterval: 10s
+    retention: 2d                # local experiments only, keep disk/memory small
+    # Pick up ServiceMonitors from ANY namespace/label, not only ones labeled with this Helm release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+
+grafana:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+  # Admin password is auto-generated and stored in a Secret (never committed to Git).
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

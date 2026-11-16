@@ -1,0 +1,17 @@
+# ServiceMonitor: tells the Prometheus Operator to scrape llama-server's /metrics.
+# It selects the Service by label (like the Service selects pods) and scrapes the port named "http".
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: llama-server
+  namespace: llm
+  labels:
+    app: llama-server
+spec:
+  selector:
+    matchLabels:
+      app: llama-server
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 10s
