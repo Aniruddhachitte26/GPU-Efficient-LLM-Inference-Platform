@@ -14,3 +14,6 @@ __pycache__/
 .terraform/
 *.tfstate*
 *.tfvars
+
+# Phase 4 raw server/Kaggle logs: long, and the results are in the other files
+results/phase4/**/*.log

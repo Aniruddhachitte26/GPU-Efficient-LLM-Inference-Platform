@@ -1,0 +1,21 @@
+{
+  "server": "llamacpp",
+  "quant": "q4",
+  "duration": "60s",
+  "levels": [
+    1,
+    4
+  ],
+  "command": "llama-server -m qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 8099 -ngl 99 --parallel 64 -c 32768 --metrics",
+  "local": false,
+  "gpu": "Tesla T4, 580.178.04, 15360 MiB",
+  "load_seconds": 46.1,
+  "sample": {
+    "prompt_tokens": 36,
+    "answer": "The capital of France is Paris."
+  },
+  "gpu_memory_mib": {
+    "1": 2017,
+    "4": 2023
+  }
+}
