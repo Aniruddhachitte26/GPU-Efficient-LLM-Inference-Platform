@@ -40,9 +40,9 @@ grafana:
   resources:
     requests:
       cpu: 100m
-      memory: 128Mi
+      memory: 256Mi
     limits:
-      memory: 384Mi
+      memory: 768Mi    # 384Mi was OOMKilled with a 5s-refresh dashboard open during load tests
   # Admin password is auto-generated and stored in a Secret (never committed to Git).
 
 kube-state-metrics:
