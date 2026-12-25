@@ -1,0 +1,37 @@
+# KEDA ScaledObject: scale llama-server on queue depth instead of CPU.
+# KEDA creates and manages an HPA (keda-hpa-llama-server) from this object.
+# Do not run it together with hpa-cpu.yaml: two autoscalers would fight over replicas.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: llama-server
+  namespace: llm
+spec:
+  scaleTargetRef:
+    name: llama-server
+  minReplicaCount: 1
+  maxReplicaCount: 3
+  advanced:
+    # Same behavior as hpa-cpu.yaml, so only the metric differs between experiments.
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+          - type: Pods
+            value: 2
+            periodSeconds: 15
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          policies:
+          - type: Pods
+            value: 1
+            periodSeconds: 30
+  triggers:
+  - type: prometheus
+    metadata:
+      serverAddress: http://kps-prometheus.monitoring.svc:9090
+      # Requests waiting for a free slot, summed over all pods.
+      # Desired replicas = ceil(total waiting / threshold), clamped to min/max.
+      query: sum(llamacpp:requests_deferred{namespace="llm"}) or vector(0)
+      threshold: "2"

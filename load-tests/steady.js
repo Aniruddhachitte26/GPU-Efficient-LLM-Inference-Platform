@@ -14,6 +14,9 @@ export const options = {
     },
   },
   summaryTrendStats: SUMMARY_STATS,
+  // New connection per request: the Service picks a pod per connection, so with keep-alive
+  // every user would stay on its first pod and new replicas would get no traffic.
+  noConnectionReuse: true,
 };
 
 export default function () {

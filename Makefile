@@ -6,9 +6,11 @@ NAMESPACE  ?= llm
 MODEL_REPO ?= Qwen/Qwen2.5-1.5B-Instruct-GGUF
 MODEL_FILE ?= qwen2.5-1.5b-instruct-q4_k_m.gguf
 VUS        ?= 4
+RUNS       ?= 3
 
 .PHONY: help model run-local cluster-up cluster-down deploy undeploy status port-forward test logs \
-        monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline
+        monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline \
+        autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -74,3 +76,34 @@ load-spike: ## k6 spike test 2 -> 16 users (needs port-forward)
 
 baseline: ## Full Phase 2 baseline: 1/4/16 users + spike, saved to results/phase2/
 	bash ./scripts/run-baseline.sh
+
+# ---------- Phase 3: autoscaling (KEDA queue depth vs. CPU HPA) ----------
+
+autoscaling-up: ## Install metrics-server (for HPA) and KEDA
+	bash ./scripts/setup-autoscaling.sh
+
+autoscaling-off: ## Remove HPA/KEDA objects and go back to 1 fixed replica
+	kubectl delete -f k8s/autoscaling/hpa-cpu.yaml --ignore-not-found
+	-kubectl delete -f k8s/autoscaling/keda-scaledobject.yaml --ignore-not-found
+	kubectl -n $(NAMESPACE) scale deploy/llama-server --replicas=1
+
+autoscaling-down: ## Uninstall KEDA and metrics-server
+	$(MAKE) autoscaling-off
+	helm uninstall keda -n keda --ignore-not-found
+	helm uninstall metrics-server -n kube-system --ignore-not-found
+	kubectl delete namespace keda --ignore-not-found
+
+exp-fixed: ## Spike test x RUNS with 1 fixed replica (control), in-cluster k6
+	bash ./scripts/run-autoscale.sh fixed $(RUNS)
+
+exp-hpa: ## Spike test x RUNS with CPU-based HPA (1-3 replicas)
+	bash ./scripts/run-autoscale.sh hpa $(RUNS)
+
+exp-keda: ## Spike test x RUNS with KEDA queue-depth scaling (1-3 replicas)
+	bash ./scripts/run-autoscale.sh keda $(RUNS)
+
+phase3: ## Run all three Phase 3 experiments back to back (~1 hour)
+	$(MAKE) exp-fixed exp-hpa exp-keda
+
+phase3-report: ## Summarize the latest run of each Phase 3 mode
+	@python3 scripts/summarize-phase3.py $$(for m in fixed hpa keda; do ls -d results/phase3/$$m/*/ 2>/dev/null | tail -1; done)

@@ -1,0 +1,48 @@
+# k6 load test running INSIDE the cluster.
+# Why not from the laptop: `kubectl port-forward svc/...` sends every request to a single pod,
+# so new replicas would never get traffic. Inside the cluster, requests go through the Service
+# and are spread across all ready pods.
+# scripts/run-autoscale.sh replaces __SCRIPT__ and creates the k6-scripts ConfigMap.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-loadtest
+  namespace: llm
+  labels:
+    app: k6
+spec:
+  backoffLimit: 0          # a failed load test must not silently re-run
+  template:
+    metadata:
+      labels:
+        app: k6
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: k6
+        # Same k6 version as the local CLI, pinned by digest.
+        image: grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+        args: ["run", "-q", "/scripts/__SCRIPT__"]
+        env:
+        - name: BASE_URL
+          value: http://llama-server.llm.svc.cluster.local
+        resources:
+          requests:
+            cpu: 200m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+        volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+      volumes:
+      - name: scripts
+        configMap:
+          name: k6-scripts
+          items:
+          - key: steady.js
+            path: steady.js
+          - key: spike.js
+            path: spike.js
+          - key: chat.js
+            path: lib/chat.js   # ConfigMap keys can't contain "/", so map it back here
