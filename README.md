@@ -6,8 +6,8 @@ Kubernetes LLM serving platform with queue-depth autoscaling and GPU sharing ben
 
 | Phase | Description | Status |
 |---|---|---|
-| 1 | llama.cpp + Qwen2.5-1.5B on Kubernetes (kind) | 🚧 In progress |
-| 2 | Prometheus/Grafana monitoring + k6 load tests | ⏳ |
+| 1 | llama.cpp + Qwen2.5-1.5B on Kubernetes (kind) | ✅ Done |
+| 2 | Prometheus/Grafana monitoring + k6 load tests | ✅ Done — [baseline](results/phase2/20261224-210650/SUMMARY.md) |
 | 3 | KEDA queue-depth autoscaling vs. CPU-based HPA | ⏳ |
 | 4 | vLLM vs. llama.cpp + quantization benchmarks | ⏳ |
 | 5 | Terraform for AWS EKS | ⏳ |
