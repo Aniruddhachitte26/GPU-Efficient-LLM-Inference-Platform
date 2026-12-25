@@ -2,16 +2,20 @@
 # Phase 4: run benchmarks/gpu-bench.py on a free Kaggle T4 GPU and download the results to
 # results/phase4/<server>-<quant>/<timestamp>/. The Kaggle notebook is private.
 # Needs the Kaggle CLI (uv tool install kaggle) and a token in ~/.kaggle/access_token.
-# Usage: scripts/run-kaggle.sh [quant]    env: LEVELS="1 4" DURATION=60s
+# Usage: scripts/run-kaggle.sh llamacpp|vllm fp16|q8|q4    env: LEVELS="1 4" DURATION=60s
 set -euo pipefail
 
-QUANT="${1:-q4}"
-SERVER=llamacpp
+SERVER="${1:?usage: $0 llamacpp|vllm fp16|q8|q4}"
+QUANT="${2:?usage: $0 llamacpp|vllm fp16|q8|q4}"
 LEVELS="${LEVELS:-1 4}"
 DURATION="${DURATION:-60s}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="$HOME/.local/bin:$PATH"   # where uv installs the Kaggle CLI
 
+case "$SERVER" in
+  llamacpp|vllm) ;;
+  *) echo "Unknown server '$SERVER' (use llamacpp or vllm)" >&2; exit 1 ;;
+esac
 case "$QUANT" in
   fp16|q8|q4) ;;
   *) echo "Unknown quant '$QUANT' (use fp16, q8 or q4)" >&2; exit 1 ;;
@@ -34,6 +38,7 @@ embedded = {
     "config": {"server": server, "quant": quant, "duration": duration,
                "levels": [int(n) for n in levels.split()]},
     "load_tests": {name: (root / "load-tests" / name).read_text() for name in ("steady.js", "lib/chat.js")},
+    "vllm_requirements": (root / "benchmarks/vllm-requirements.txt").read_text(),
 }
 source = (root / "benchmarks/gpu-bench.py").read_text()
 marker = "EMBEDDED = None  # replaced by run-kaggle.sh"
