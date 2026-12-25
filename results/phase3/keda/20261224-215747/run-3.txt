@@ -1,0 +1,31 @@
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 110     0.548244/s
+    checks_succeeded...: 100.00% 110 out of 110
+    checks_failed......: 0.00%   0 out of 110
+
+    ✓ status is 200
+
+    CUSTOM
+    tokens_generated...............: 14080  70.175216/s
+
+    HTTP
+    http_req_duration..............: avg=21.74s min=3.81s med=15.13s p(90)=53.26s p(95)=55.22s p(99)=1m1s max=1m3s
+      { expected_response:true }...: avg=21.74s min=3.81s med=15.13s p(90)=53.26s p(95)=55.22s p(99)=1m1s max=1m3s
+    http_req_failed................: 0.00%  0 out of 110
+    http_reqs......................: 110    0.548244/s
+
+    EXECUTION
+    iteration_duration.............: avg=21.74s min=3.81s med=15.13s p(90)=53.26s p(95)=55.22s p(99)=1m1s max=1m3s
+    iterations.....................: 110    0.548244/s
+    vus............................: 2      min=2        max=16
+    vus_max........................: 16     min=16       max=16
+
+    NETWORK
+    data_received..................: 168 kB 835 B/s
+    data_sent......................: 40 kB  197 B/s
+
+
+
