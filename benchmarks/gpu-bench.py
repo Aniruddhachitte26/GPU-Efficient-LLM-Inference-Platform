@@ -10,6 +10,7 @@ k6 scripts from load-tests/. That way Kaggle runs exactly the same k6 code as Ph
 import hashlib
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -54,6 +55,10 @@ VLLM_MODELS = {
     "q8": ("Qwen/Qwen2.5-1.5B-Instruct-GPTQ-Int8", "a4d4d713148f198ad81770c44a6fb14426ce7479"),
     "q4": ("Qwen/Qwen2.5-1.5B-Instruct-AWQ", "3ecffa0ceb27851800f45519bab9c457a04405e1"),
 }
+# Quality check: ARC-Challenge test set, 1172 multiple-choice science questions.
+ARC = ("https://huggingface.co/datasets/allenai/ai2_arc/resolve/210d026faf9955653af8916fad021475a3f00453/"
+       "ARC-Challenge/test-00000-of-00001.parquet",
+       "62f03257e737aed263f55c6abf87c7bb0028a44a6bdd2a26eb1279eb42c1d1e9")
 UV_VERSION = "0.11.28"  # installs the locked vLLM packages
 
 # Both servers get the same limits: 64 requests at once, 512 tokens each (a request needs under 200).
@@ -151,16 +156,32 @@ def server_args(server: str, quant: str, model, local: bool) -> list:
     return args
 
 
-def sample_request() -> dict:
-    """One real answer, saved to check that the text is sane and both servers see the same prompt."""
-    body = {"messages": [{"role": "user", "content": "What is the capital of France?"}],
-            "max_tokens": 32, "temperature": 0}
+def ask(question: str, max_tokens: int) -> dict:
+    body = {"messages": [{"role": "user", "content": question}], "max_tokens": max_tokens, "temperature": 0}
     request = urllib.request.Request(f"{URL}/v1/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=300) as response:
         reply = json.load(response)
     return {"prompt_tokens": reply["usage"]["prompt_tokens"],
             "answer": reply["choices"][0]["message"]["content"]}
+
+
+def quality_check(work: Path, limit=None) -> dict:
+    """Share of ARC-Challenge questions answered correctly: does a smaller model answer worse?"""
+    import pyarrow.parquet  # already installed on Kaggle
+    rows = pyarrow.parquet.read_table(download(*ARC, work / "arc.parquet")).to_pylist()[:limit]
+
+    def answer(row: dict) -> dict:
+        choices = "\n".join(f"{label}. {text}" for label, text in zip(row["choices"]["label"], row["choices"]["text"]))
+        reply = ask(f"{row['question']}\n{choices}\nAnswer with only the letter of the correct choice.", 8)["answer"]
+        match = re.search(r"\b([A-E1-5])\b", reply)
+        return {"id": row["id"], "correct": row["answerKey"], "got": match.group(1) if match else None}
+
+    with ThreadPoolExecutor(16) as pool:
+        answers = list(pool.map(answer, rows))
+    right = sum(a["got"] == a["correct"] for a in answers)
+    return {"questions": len(answers), "right": right, "no_answer": sum(a["got"] is None for a in answers),
+            "accuracy_pct": round(100 * right / len(answers), 1), "answers": answers}
 
 
 def stop(server: subprocess.Popen) -> None:
@@ -241,7 +262,7 @@ def main() -> None:
             info["load_seconds"] = round(wait_until_healthy(server), 1)
             log(f"Server ready after {info['load_seconds']}s")
 
-            info["sample"] = sample_request()
+            info["sample"] = ask("What is the capital of France?", 32)  # is the text sane?
             log(f"Sample answer: {info['sample']}")
 
             def k6_run(vus: int, duration: str) -> str:
@@ -262,6 +283,12 @@ def main() -> None:
                 (out / f"steady-{vus}vu.txt").write_text(text)
                 info["gpu_memory_mib"][str(vus)] = gpu_memory_mib()
                 print(text, flush=True)
+
+            log("Quality check: ARC-Challenge")  # last, so it can't affect the speed tests
+            quality = quality_check(out if local else work, int(os.environ.get("QUESTIONS", "0")) or None)
+            (out / "quality.json").write_text(json.dumps(quality) + "\n")
+            log(f"Right: {quality['right']}/{quality['questions']} ({quality['accuracy_pct']}%), "
+                f"no answer: {quality['no_answer']}")
         finally:
             stop(server)
             (out / "run-info.json").write_text(json.dumps(info, indent=2) + "\n")
