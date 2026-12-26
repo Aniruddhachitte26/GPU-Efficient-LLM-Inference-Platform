@@ -1,0 +1,15 @@
+# Terraform itself and the plugins ("providers") it uses. .terraform.lock.hcl pins them exactly.
+terraform {
+  required_version = ">= 1.9"
+
+  required_providers {
+    kind = {
+      source  = "tehcyx/kind"
+      version = "~> 0.13.0"
+    }
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.3"
+    }
+  }
+}
