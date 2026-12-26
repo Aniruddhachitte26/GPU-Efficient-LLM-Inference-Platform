@@ -1,0 +1,12 @@
+# NVIDIA device plugin (Helm values): announce the one GPU as 4, so 4 pods can share it.
+# timeslicing: the GPU switches between the pods. No memory limit per pod.
+config:
+  map:
+    default: |-
+      version: v1
+      sharing:
+        timeSlicing:
+          failRequestsGreaterThanOne: true
+          resources:
+          - name: nvidia.com/gpu
+            replicas: 4

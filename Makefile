@@ -11,7 +11,8 @@ RUNS       ?= 3
 .PHONY: help model run-local cluster-up cluster-down deploy undeploy status port-forward test logs \
         monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline \
         autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report \
-        tf-local-up tf-local-down eks-check budget-up eks-plan eks-up eks-gpu-on eks-gpu-off eks-down
+        tf-local-up tf-local-down eks-check budget-up eks-plan eks-up eks-gpu-on eks-gpu-off eks-down \
+        sharing-kaggle sharing-eks
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -151,3 +152,13 @@ eks-gpu-off: ## AWS: stop the GPU node, keep the cluster (the cluster still cost
 
 eks-down: ## AWS: delete the cluster and everything around it. Run after every session
 	terraform -chdir=terraform/eks destroy $(EKS_VARS)
+
+# ---------- Phase 6: GPU sharing (MODE=exclusive | timeslicing | mps) ----------
+
+MODE ?= exclusive
+
+sharing-kaggle: ## GPU sharing test on a free Kaggle T4 (MODE=...)
+	bash ./scripts/run-kaggle-sharing.sh $(MODE)
+
+sharing-eks: ## GPU sharing test on the EKS GPU node (MODE=..., needs eks-gpu-on)
+	bash ./scripts/run-eks-sharing.sh $(MODE)

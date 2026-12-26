@@ -17,3 +17,6 @@ __pycache__/
 
 # Phase 4 raw server/Kaggle logs: long, and the results are in the other files
 results/phase4/**/*.log
+
+# Phase 6 raw server logs, same reason
+results/phase6/**/*.log

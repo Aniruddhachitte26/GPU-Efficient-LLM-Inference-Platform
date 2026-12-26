@@ -1,0 +1,6 @@
+# NVIDIA device plugin (Helm values): tells Kubernetes how many GPUs a node has.
+# exclusive: one GPU, so only one pod can use it. This is the default behavior.
+config:
+  map:
+    default: |-
+      version: v1

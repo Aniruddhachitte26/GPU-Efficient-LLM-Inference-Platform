@@ -1,0 +1,12 @@
+# NVIDIA device plugin (Helm values): announce the one GPU as 4, so 4 pods can share it.
+# mps: the pods run on the GPU at the same moment. Each gets at most 1/4 of its memory and compute.
+config:
+  map:
+    default: |-
+      version: v1
+      sharing:
+        mps:
+          failRequestsGreaterThanOne: true
+          resources:
+          - name: nvidia.com/gpu
+            replicas: 4

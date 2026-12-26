@@ -1,0 +1,109 @@
+# llama.cpp on the GPU node of the EKS cluster. scripts/run-eks-sharing.sh replaces __REPLICAS__,
+# __SLOTS__ and __CONTEXT__: 1 pod with 64 slots, or 4 pods with 16 slots each.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-gpu
+  namespace: llm
+  labels:
+    app: llama-gpu
+spec:
+  replicas: __REPLICAS__
+  selector:
+    matchLabels:
+      app: llama-gpu
+  strategy:
+    type: Recreate          # the old pod must release the GPU before a new one can start
+  template:
+    metadata:
+      labels:
+        app: llama-gpu
+    spec:
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+      tolerations:          # the GPU node rejects pods without this
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+      initContainers:
+      # EKS nodes don't have our models/ folder. Download once per node, checked by sha256;
+      # flock makes the other pods wait instead of downloading the same file again.
+      - name: model
+        image: ghcr.io/ggml-org/llama.cpp@sha256:f25bfa096802cdf35ceb7d124816387a1e3ed5cbfc869eb242246cd29ab29352
+        command: ["bash", "-euc"]
+        args:
+        - |
+          exec 9>/models/.lock
+          flock 9
+          file=/models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          sum=6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
+          if echo "$sum  $file" | sha256sum -c --status 2>/dev/null; then exit 0; fi
+          curl -fL --retry 3 -o "$file.part" https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          echo "$sum  $file.part" | sha256sum -c
+          mv "$file.part" "$file"
+        volumeMounts:
+        - name: models
+          mountPath: /models
+      containers:
+      - name: llama-server
+        # CUDA image of llama.cpp b12004, the same build as every other phase.
+        image: ghcr.io/ggml-org/llama.cpp@sha256:f25bfa096802cdf35ceb7d124816387a1e3ed5cbfc869eb242246cd29ab29352
+        args:
+        - "-m"
+        - "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+        - "--host"
+        - "0.0.0.0"
+        - "--port"
+        - "8080"
+        - "-ngl"
+        - "99"              # put every layer on the GPU
+        - "--parallel"
+        - "__SLOTS__"
+        - "-c"
+        - "__CONTEXT__"     # 512 tokens per slot, as in Phase 4
+        - "--metrics"
+        ports:
+        - name: http
+          containerPort: 8080
+        resources:
+          requests:
+            cpu: 700m       # 4 pods must fit on the node's 4 CPUs next to system pods
+            memory: 2Gi
+          limits:
+            memory: 3Gi
+            nvidia.com/gpu: 1   # one share of the GPU, or the whole GPU in exclusive mode
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        volumeMounts:
+        - name: models
+          mountPath: /models
+          readOnly: true
+      volumes:
+      - name: models
+        hostPath:
+          path: /var/lib/llm-models   # on the node's disk, deleted together with the node
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-gpu
+  namespace: llm
+  labels:
+    app: llama-gpu
+spec:
+  selector:
+    app: llama-gpu
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
