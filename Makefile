@@ -10,7 +10,8 @@ RUNS       ?= 3
 
 .PHONY: help model run-local cluster-up cluster-down deploy undeploy status port-forward test logs \
         monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline \
-        autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report
+        autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report \
+        tf-local-up tf-local-down eks-check budget-up eks-plan eks-up eks-gpu-on eks-gpu-off eks-down
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -107,3 +108,46 @@ phase3: ## Run all three Phase 3 experiments back to back (~1 hour)
 
 phase3-report: ## Summarize the latest run of each Phase 3 mode
 	@python3 scripts/summarize-phase3.py $$(for m in fixed hpa keda; do ls -d results/phase3/$$m/*/ 2>/dev/null | tail -1; done)
+
+# ---------- Phase 5: Terraform ----------
+
+tf-local-up: ## Create the platform locally with Terraform (kind cluster "llm-tf", free)
+	terraform -chdir=terraform/local init
+	terraform -chdir=terraform/local apply
+
+tf-local-down: ## Delete everything tf-local-up created
+	terraform -chdir=terraform/local destroy
+
+eks-check: ## Check the EKS code with a simulated AWS (free, no account needed)
+	terraform fmt -check -recursive terraform
+	terraform -chdir=terraform/budget init -input=false
+	terraform -chdir=terraform/budget validate
+	terraform -chdir=terraform/eks init -input=false
+	terraform -chdir=terraform/eks validate
+	terraform -chdir=terraform/eks test
+
+# The targets below use your AWS account. Terraform shows its plan and waits for "yes".
+# Only your current public IP may reach the cluster; it is looked up on every call.
+GPU_CAPACITY ?= SPOT
+EKS_VARS = -var "allowed_cidr=$$(curl -fsS https://checkip.amazonaws.com)/32" -var gpu_capacity_type=$(GPU_CAPACITY)
+
+budget-up: ## AWS: create the budget email alert (do this first; needs terraform/budget/terraform.tfvars)
+	terraform -chdir=terraform/budget init
+	terraform -chdir=terraform/budget apply
+
+eks-plan: ## AWS: show what would be created, without creating it (free)
+	terraform -chdir=terraform/eks init
+	terraform -chdir=terraform/eks plan $(EKS_VARS)
+
+eks-up: ## AWS, COSTS MONEY: create the cluster with the CPU node only
+	terraform -chdir=terraform/eks init
+	terraform -chdir=terraform/eks apply $(EKS_VARS)
+
+eks-gpu-on: ## AWS, COSTS MONEY: start the GPU node (GPU_CAPACITY=SPOT or ON_DEMAND)
+	terraform -chdir=terraform/eks apply $(EKS_VARS) -var gpu_enabled=true
+
+eks-gpu-off: ## AWS: stop the GPU node, keep the cluster (the cluster still costs money)
+	terraform -chdir=terraform/eks apply $(EKS_VARS) -var gpu_enabled=false
+
+eks-down: ## AWS: delete the cluster and everything around it. Run after every session
+	terraform -chdir=terraform/eks destroy $(EKS_VARS)
