@@ -43,9 +43,3 @@ logs (every 5s) are in `<mode>/<timestamp>/`.
 4. **This test shows no cost difference.** Both modes hold 3 pods for the whole spike and scale
    down only after the run ends (60s stabilization). The cost question, whether the HPA over-provisions at
    low traffic because CPU maxes out with even 1–2 requests, needs a steady low-traffic test.
-
-## Resume line (measured)
-
-> Implemented KEDA queue-depth autoscaling for an LLM service on Kubernetes; under an 8× traffic spike
-> it reached full capacity 2.3× faster than CPU-based HPA (27s vs. 62s), cutting median latency 68%
-> and raising throughput 50% over a fixed replica.
