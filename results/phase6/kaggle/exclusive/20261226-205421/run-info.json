@@ -1,0 +1,20 @@
+{
+  "mode": "exclusive",
+  "servers": 1,
+  "quant": "q4",
+  "duration": "60s",
+  "levels": [
+    4,
+    16,
+    64
+  ],
+  "server": "llamacpp",
+  "slots_per_server": 64,
+  "local": false,
+  "all_ready_seconds": 91.7,
+  "gpu_memory_mib": {
+    "4": 2021,
+    "16": 2037,
+    "64": 2037
+  }
+}
