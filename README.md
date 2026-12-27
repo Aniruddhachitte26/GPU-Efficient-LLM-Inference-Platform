@@ -8,6 +8,11 @@ autoscales it with KEDA, benchmarks llama.cpp against vLLM on an NVIDIA T4, and 
 that GPU. Terraform creates the local platform. Terraform code for AWS EKS is included and tested offline,
 but has not been run on AWS.
 
+![Grafana panels during a traffic spike: waiting requests climb to 14, ready pods go from 1 to 3, and tokens per second rise](docs/demo.gif)
+
+*A real spike test on the local cluster, replayed in Grafana at about 15× speed. The dashed line marks the
+start of the spike.*
+
 ## Key results
 
 | Question | Result |
