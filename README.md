@@ -1,5 +1,7 @@
 # GPU-Efficient LLM Inference Platform
 
+[![checks](https://github.com/Aniruddhachitte26/GPU-Efficient-LLM-Inference-Platform/actions/workflows/checks.yml/badge.svg)](https://github.com/Aniruddhachitte26/GPU-Efficient-LLM-Inference-Platform/actions/workflows/checks.yml)
+
 A Kubernetes platform for serving large language models, built to answer two practical questions with
 measurements: **what should an LLM service scale on, and how do you get the most out of one GPU?**
 
@@ -188,6 +190,7 @@ Create the budget alert first (`make budget-up`) and run `make eks-down` after e
   digest or checksum.
 - **One variable at a time:** HPA and KEDA differ only in the metric they scale on. The FP16 server
   comparison uses the same model, GPU and request limits.
+- **Checked on every push:** GitHub Actions validates the Terraform code, Kubernetes manifests and scripts.
 - **Raw data included:** k6 output for every reported run is committed under [`results/`](results/).
 
 ## Repository layout

@@ -33,7 +33,7 @@ def load_bench(path: Path):
 
 def mps_control(command: str, env: dict) -> str:
     result = subprocess.run(["nvidia-cuda-mps-control"], input=command + "\n", env=env,
-                            capture_output=True, text=True, timeout=60)
+                            capture_output=True, text=True, timeout=60, check=False)
     if result.returncode != 0:
         raise SystemExit(f"MPS command '{command}' failed: {result.stdout}{result.stderr}")
     return result.stdout.strip()
@@ -147,7 +147,8 @@ def main() -> None:
         for log_file in logs:
             log_file.close()
         if mps_env:
-            subprocess.run(["nvidia-cuda-mps-control"], input="quit\n", env=mps_env, text=True, timeout=60)
+            subprocess.run(["nvidia-cuda-mps-control"], input="quit\n", env=mps_env, text=True, timeout=60,
+                           check=False)
         (out / "run-info.json").write_text(json.dumps(info, indent=2) + "\n")
     bench.log("Done")
 

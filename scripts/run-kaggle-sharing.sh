@@ -23,7 +23,7 @@ BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 if [ -n "${BUILD_ONLY:-}" ]; then   # only write the upload to this folder, to check it
   BUILD="$BUILD_ONLY"; trap - EXIT; mkdir -p "$BUILD"
-  KAGGLE_USER=test
+  KAGGLE_USER="test"
 else
   KAGGLE_USER="$(kaggle config view | awk '/username:/ {print $3}')"
   [ -n "$KAGGLE_USER" ] || { echo "Kaggle login failed: check ~/.kaggle/access_token" >&2; exit 1; }

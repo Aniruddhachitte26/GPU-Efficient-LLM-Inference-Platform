@@ -56,8 +56,8 @@ VLLM_MODELS = {
     "q4": ("Qwen/Qwen2.5-1.5B-Instruct-AWQ", "3ecffa0ceb27851800f45519bab9c457a04405e1"),
 }
 # Quality check: ARC-Challenge test set, 1172 multiple-choice science questions.
-ARC = ("https://huggingface.co/datasets/allenai/ai2_arc/resolve/210d026faf9955653af8916fad021475a3f00453/"
-       "ARC-Challenge/test-00000-of-00001.parquet",
+ARC = (("https://huggingface.co/datasets/allenai/ai2_arc/resolve/210d026faf9955653af8916fad021475a3f00453/"
+        "ARC-Challenge/test-00000-of-00001.parquet"),
        "62f03257e737aed263f55c6abf87c7bb0028a44a6bdd2a26eb1279eb42c1d1e9")
 UV_VERSION = "0.11.28"  # installs the locked vLLM packages
 
@@ -269,7 +269,7 @@ def main() -> None:
                 result = subprocess.run(
                     [str(k6), "run", "-q", "-e", f"BASE_URL={URL}", "-e", f"VUS={vus}",
                      "-e", f"DURATION={duration}", str(tests / "steady.js")],
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
                 if result.returncode != 0:
                     raise SystemExit(f"k6 failed:\n{result.stdout}")
                 return result.stdout

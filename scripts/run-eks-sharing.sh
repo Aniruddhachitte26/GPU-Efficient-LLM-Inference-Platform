@@ -44,7 +44,7 @@ helm install nvidia-device-plugin nvdp/nvidia-device-plugin --version "$PLUGIN_V
 
 # Mode is active once the node offers the right resource count and says how it is shared.
 gpus=""
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   gpus="$(kubectl get nodes -l "$GPU_NODE" -o jsonpath='{.items[0].status.allocatable.nvidia\.com/gpu}')"
   [ "$gpus" = "$GPUS" ] && break
   sleep 5
@@ -77,7 +77,7 @@ run_k6() {  # run_k6 <users> <duration> <output file>
         BASE_URL=http://llama-gpu.llm.svc.cluster.local VUS="$1" DURATION="$2" \
     | kubectl apply -f - >/dev/null
   local state=""
-  for i in $(seq 1 180); do
+  for _ in $(seq 1 180); do
     state="$(kubectl -n "$NS" get job k6-loadtest -o jsonpath='{.status.succeeded}/{.status.failed}')"
     [ "$state" != "/" ] && break
     sleep 5

@@ -25,7 +25,7 @@ if ! curl -sf "$URL/health" >/dev/null 2>&1; then
   echo "==> Starting port-forward to svc/llama-server on :$PORT"
   kubectl -n llm port-forward svc/llama-server "$PORT:80" >/dev/null 2>&1 &
   PF_PID=$!
-  for i in $(seq 1 20); do curl -sf "$URL/health" >/dev/null 2>&1 && break; sleep 1; done
+  for _ in $(seq 1 20); do curl -sf "$URL/health" >/dev/null 2>&1 && break; sleep 1; done
 fi
 curl -sf "$URL/health" >/dev/null || { echo "Server not reachable at $URL" >&2; exit 1; }
 

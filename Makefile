@@ -12,7 +12,7 @@ RUNS       ?= 3
         monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline \
         autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report \
         tf-local-up tf-local-down eks-check budget-up eks-plan eks-up eks-gpu-on eks-gpu-off eks-down \
-        sharing-kaggle sharing-eks charts
+        sharing-kaggle sharing-eks charts check
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -167,3 +167,6 @@ sharing-eks: ## GPU sharing test on the EKS GPU node (MODE=..., needs eks-gpu-on
 
 charts: ## Redraw the README charts from the raw results (needs uv)
 	uv run scripts/plot-results.py
+
+check: ## Check scripts and Kubernetes files, as GitHub does on every push (no cluster needed)
+	bash ./scripts/check.sh

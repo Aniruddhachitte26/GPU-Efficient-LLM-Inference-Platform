@@ -29,8 +29,8 @@ helm upgrade --install "$RELEASE" "$CHART" \
   -f "$ROOT/monitoring/kube-prometheus-stack-values.yaml"
 
 echo "==> Waiting for the Prometheus pod to be created by the operator"
-for i in $(seq 1 60); do
-  if kubectl -n "$NS" get pods -l app.kubernetes.io/name=prometheus 2>/dev/null | grep -q prometheus; then break; fi
+for _ in $(seq 1 60); do
+  if [ -n "$(kubectl -n "$NS" get pods -l app.kubernetes.io/name=prometheus -o name 2>/dev/null)" ]; then break; fi
   sleep 5
 done
 

@@ -29,7 +29,7 @@ kubectl -n keda rollout status deploy --timeout=300s
 
 # The HPA can't act until metrics-server has collected its first CPU samples.
 echo "==> Waiting for pod CPU metrics (kubectl top)"
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
   if kubectl -n llm top pod >/dev/null 2>&1; then break; fi
   sleep 5
 done

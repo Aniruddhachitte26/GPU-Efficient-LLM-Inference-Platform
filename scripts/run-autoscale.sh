@@ -54,7 +54,7 @@ kubectl -n "$NS" create configmap k6-scripts \
 
 # Wait until the autoscaler has brought the deployment back to exactly 1 ready replica.
 wait_for_one_replica() {
-  for i in $(seq 1 120); do
+  for _ in $(seq 1 120); do
     read -r desired ready <<<"$(kubectl -n "$NS" get deploy llama-server \
       -o jsonpath='{.spec.replicas} {.status.readyReplicas}')"
     if [ "$desired" = 1 ] && [ "${ready:-0}" = 1 ]; then return 0; fi
@@ -83,7 +83,7 @@ for run in $(seq 1 "$RUNS"); do
   echo "==> Run $run/$RUNS: starting $SCRIPT inside the cluster"
   kubectl -n "$NS" delete job k6-loadtest --ignore-not-found --wait >/dev/null
   sed "s|__SCRIPT__|$SCRIPT|" "$ROOT/k8s/loadtest/k6-job.yaml" | kubectl apply -f - >/dev/null
-  for i in $(seq 1 180); do
+  for _ in $(seq 1 180); do
     done_state="$(kubectl -n "$NS" get job k6-loadtest -o jsonpath='{.status.succeeded}{.status.failed}')"
     [ -n "$done_state" ] && break
     sleep 5

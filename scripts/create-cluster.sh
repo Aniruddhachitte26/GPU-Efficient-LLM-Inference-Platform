@@ -12,7 +12,7 @@ if [ ! -d "$ROOT/models" ] || [ -z "$(ls "$ROOT"/models/*.gguf 2>/dev/null)" ]; 
   exit 1
 fi
 
-if kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+if grep -qx "$CLUSTER" <<<"$(kind get clusters 2>/dev/null)"; then
   echo "Cluster '$CLUSTER' already exists. Delete it with: kind delete cluster --name $CLUSTER" >&2
   exit 1
 fi

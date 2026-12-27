@@ -13,6 +13,7 @@ from pathlib import Path
 from statistics import mean
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -97,7 +98,7 @@ def sharing() -> None:
     modes = (("exclusive", "1 server", BLUE), ("timeslicing", "4 servers, time-slicing", ORANGE),
              ("mps", "4 servers, MPS", AQUA))
     for i, (mode, name, color) in enumerate(modes):
-        run = sorted(ROOT.glob(f"results/phase6/kaggle/{mode}/*/"))[-1]
+        run = max(ROOT.glob(f"results/phase6/kaggle/{mode}/*/"))
         levels = json.loads((run / "run-info.json").read_text())["levels"]
         speed = [sum(phase3.parse_k6(f)["tokens_s"] for f in run.glob(f"steady-{n}vu-s*.txt")) for n in levels]
         bars = ax.bar([x + (i - 1) * 0.24 for x in range(len(levels))], speed, 0.22, color=color, label=name)
