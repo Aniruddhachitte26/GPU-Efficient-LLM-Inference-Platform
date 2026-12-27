@@ -12,7 +12,7 @@ RUNS       ?= 3
         monitoring-up monitoring-down grafana grafana-password prometheus load-steady load-spike baseline \
         autoscaling-up autoscaling-off autoscaling-down exp-fixed exp-hpa exp-keda phase3 phase3-report \
         tf-local-up tf-local-down eks-check budget-up eks-plan eks-up eks-gpu-on eks-gpu-off eks-down \
-        sharing-kaggle sharing-eks
+        sharing-kaggle sharing-eks charts
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-17s %s\n", $$1, $$2}'
@@ -162,3 +162,8 @@ sharing-kaggle: ## GPU sharing test on a free Kaggle T4 (MODE=...)
 
 sharing-eks: ## GPU sharing test on the EKS GPU node (MODE=..., needs eks-gpu-on)
 	bash ./scripts/run-eks-sharing.sh $(MODE)
+
+# ---------- Phase 7: write-up ----------
+
+charts: ## Redraw the README charts from the raw results (needs uv)
+	uv run scripts/plot-results.py
